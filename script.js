@@ -5,6 +5,7 @@ fetch("questions.json")
   .then(response => response.json())
   .then(data => {
     quiz = data;
+    if (!document.getElementById("exerciseRangePage").classList.contains("hidden")) chooseExerciseRange();
   })
   .catch(error => {
     console.error("Error loading quiz questions:", error);
@@ -72,6 +73,36 @@ function startExamRange(start, end) {
   startTimer();
 }
 
+const resultsKey = "quizTA.questionResults.v1";
+let resultsTA = JSON.parse(localStorage.getItem(resultsKey)) || {};
+
+function progressTA(questions, label, previous) {
+  const answered = questions.filter(q => typeof resultsTA[q.question] === "boolean");
+  const count = answered.length;
+  const correct = answered.filter(q => resultsTA[q.question]).length;
+  const total = questions.length;
+  const percent = (n, d) => d ? (100 * n / d).toLocaleString("fr-FR", {maximumFractionDigits: 1}) + " %" : "—";
+  const panel = document.createElement("span");
+  panel.className = "ta-progress";
+  const title = document.createElement("strong");
+  title.textContent = label;
+  const bar = document.createElement("progress");
+  bar.max = total || 1;
+  bar.value = count;
+  bar.setAttribute("aria-label", label + " · Questions répondues");
+  const details = document.createElement("span");
+  details.textContent = "Répondues " + count + "/" + total + " · " + percent(count, total);
+  const rate = document.createElement("span");
+  rate.textContent = "Réussite " + percent(correct, count) + (count ? " (" + correct + "/" + count + ")" : "");
+  panel.append(title, bar, details, rate);
+  if (!count && previous !== undefined) {
+    const old = document.createElement("small");
+    old.textContent = "Ancien score " + previous + " %";
+    panel.append(old);
+  }
+  return panel;
+}
+
 function chooseExerciseRange() {
   window.scrollTo(0,0);
   hideAll();
@@ -95,6 +126,7 @@ function chooseExerciseRange() {
     markedBtn.appendChild(countSpan);
   }
   markedBtn.onclick = function() { showMarkedQuestions(); };
+  if (quiz.length) markedRow.appendChild(progressTA(quiz, "Progression globale"));
   markedRow.appendChild(markedBtn);
   var sep = document.createElement("p");
   sep.className = "exercise-section-label";
@@ -109,12 +141,7 @@ function chooseExerciseRange() {
     var rangeKey = start + "-" + end;
     var rangeButton = document.createElement("button");
     rangeButton.className = "exercise-range-btn";
-    var percentage = exerciseResults[rangeKey];
-    if (percentage !== undefined) {
-      rangeButton.textContent = start + " à " + end + "  —  " + percentage + "%";
-    } else {
-      rangeButton.textContent = start + " à " + end;
-    }
+    rangeButton.appendChild(progressTA(quiz.slice(i, end), start + " à " + end, exerciseResults[rangeKey]));
     rangeButton.onclick = (function(s, e) {
       return function() { startExerciseRange(s - 1, e); };
     })(start, end);
@@ -281,7 +308,12 @@ function showQuestion() {
     endButton.onclick = resetQuiz;
 
     submitButton.onclick = function() {
+      if (!answersDiv.querySelector(".selected")) {
+        alert("Sélectionnez au moins une réponse.");
+        return;
+      }
       checkAnswer(currentQuestion);
+      answersDiv.querySelectorAll("button").forEach(button => button.disabled = true);
       submitButton.style.display = "none";
       nextButton.style.display = "inline-block";
     };
@@ -289,6 +321,9 @@ function showQuestion() {
     questionDiv.appendChild(submitButton);
     questionDiv.appendChild(nextButton);
     questionDiv.appendChild(endButton);
+  }
+  if (mode === "exercise" || mode === "flagged") {
+    questionDiv.appendChild(progressTA(shuffledQuiz, "Progression de la série"));
   }
   questionsDiv.appendChild(questionDiv);
 }
@@ -336,7 +371,11 @@ function checkAnswer(questionIndex) {
   }
   const correctSelected = candidateSelected.filter(ans => q.correct.includes(ans)).length;
   const incorrectSelected = candidateSelected.length - correctSelected;
-  if (correctSelected === q.correct.length && incorrectSelected === 0) {
+  const success = correctSelected === q.correct.length && incorrectSelected === 0;
+  resultsTA[q.question] = success;
+  localStorage.setItem(resultsKey, JSON.stringify(resultsTA));
+  questionDiv.querySelector(".ta-progress")?.replaceWith(progressTA(shuffledQuiz, "Progression de la série"));
+  if (success) {
     score++;
   }
   document.getElementById("score").textContent = `Score: ${score}/${numQuestions}`;
@@ -510,6 +549,8 @@ function startTimer() {
 }
 
 function resetCache() {
+  resultsTA = {};
+  localStorage.removeItem(resultsKey);
   localStorage.removeItem('examHistory');
   localStorage.removeItem('markedQuestions');
   localStorage.removeItem('exerciseResults');
