@@ -82,6 +82,11 @@ function startExamRange(start, end) {
   startTimer();
 }
 
+// Les apps Quiz-TA et cafetier-suisse partagent l'origine olliris.github.io, donc les mêmes clés.
+// On n'affiche que les entrées propres à Quiz-TA, sans effacer celles de l'autre app.
+function ownExamHistory() { return examHistory.filter(function(x) { return typeof x === "number"; }); }
+function ownMarked() { if (!quiz.length) return markedQuestions; var mine = new Set(quiz.map(function(q) { return q.question; })); return markedQuestions.filter(function(m) { return mine.has(m.question); }); }
+
 const resultsKey = "quizTA.questionResults.v1";
 let resultsTA = JSON.parse(localStorage.getItem(resultsKey)) || {};
 
@@ -119,7 +124,7 @@ function chooseExerciseRange() {
   document.getElementById("exerciseRangePage").classList.remove("hidden");
 
   var markedRow = document.getElementById("exerciseMarkedRow");
-  var markedCount = markedQuestions.length;
+  var markedCount = ownMarked().length;
   markedRow.innerHTML = "";
   var markedBtn = document.createElement("button");
   markedBtn.className = "exercise-marked-btn";
@@ -180,10 +185,10 @@ function startExerciseRange(start, end) {
 }
 
 function showMarkedQuestions() {
-  shuffledQuiz = markedQuestions;
+  shuffledQuiz = ownMarked();
   mode = 'flagged';
   currentQuestion = 0;
-  numQuestions = markedQuestions.length;
+  numQuestions = shuffledQuiz.length;
   hideAll();
   document.getElementById("game").classList.remove("hidden");
   setSession(true);
@@ -533,13 +538,14 @@ function showHistory() {
 function displayHistory() {
   const historyContent = document.getElementById("historyContent");
   historyContent.innerHTML = "";
-  if (examHistory.length === 0) {
+  const own = ownExamHistory();
+  if (own.length === 0) {
     historyContent.textContent = "Aucun examen effectué.";
     return;
   }
   const historyList = document.createElement("ul");
   historyList.className = "history-list";
-  examHistory.forEach((score, index) => {
+  own.forEach((score, index) => {
     const listItem = document.createElement("li");
     listItem.textContent = `Examen ${index + 1}: ${score.toFixed(2)}%`;
     listItem.className = score >= 85 ? "ok" : "ko";
@@ -1064,27 +1070,28 @@ function renderHome() {
   var answered = quiz.filter(function(q) { return typeof resultsTA[q.question] === "boolean"; });
   var correct = answered.filter(function(q) { return resultsTA[q.question]; }).length;
   var pct = function(n, d) { return d ? Math.round(100 * n / d) : 0; };
-  var last = examHistory.length ? examHistory[examHistory.length - 1] : null;
-  var best = examHistory.length ? Math.max.apply(null, examHistory) : null;
+  var hist = ownExamHistory(), marked = ownMarked();
+  var last = hist.length ? hist[hist.length - 1] : null;
+  var best = hist.length ? Math.max.apply(null, hist) : null;
   var html = "";
   html += "<div class='kpis'>";
   html += "<div class='kpi'><span>Questions répondues</span><strong>" + answered.length + " <em>/ " + (quiz.length || "…") + "</em></strong><div class='bar'><span style='width:" + pct(answered.length, quiz.length) + "%'></span></div></div>";
   html += "<div class='kpi'><span>Réussite en exercice</span><strong>" + (answered.length ? pct(correct, answered.length) + " %" : "—") + "</strong><small>" + correct + " justes sur " + answered.length + "</small></div>";
-  html += "<div class='kpi'><span>Dernier examen</span><strong class='" + (last === null ? "" : last >= 85 ? "text-good" : "text-bad") + "'>" + (last === null ? "—" : last.toFixed(1).replace(".", ",") + " %") + "</strong><small>" + examHistory.length + " examen" + (examHistory.length > 1 ? "s" : "") + " · objectif 85 %</small></div>";
-  html += "<div class='kpi'><span>Questions marquées</span><strong>" + markedQuestions.length + "</strong><small>à retravailler</small></div>";
+  html += "<div class='kpi'><span>Dernier examen</span><strong class='" + (last === null ? "" : last >= 85 ? "text-good" : "text-bad") + "'>" + (last === null ? "—" : last.toFixed(1).replace(".", ",") + " %") + "</strong><small>" + hist.length + " examen" + (hist.length > 1 ? "s" : "") + " · objectif 85 %</small></div>";
+  html += "<div class='kpi'><span>Questions marquées</span><strong>" + marked.length + "</strong><small>à retravailler</small></div>";
   html += "</div>";
   html += "<div class='cols'>";
   html += "<section class='panel'><h2>Continuer</h2><p class='muted'>Choisis une série de 30 questions ou retravaille tes questions marquées.</p><div class='actions'>";
   html += "<button class='primary' onclick='chooseExerciseRange()'>Mode exercice</button>";
-  if (markedQuestions.length) html += "<button onclick='showMarkedQuestions()'>⚑ Retravailler " + markedQuestions.length + " question" + (markedQuestions.length > 1 ? "s" : "") + "</button>";
+  if (marked.length) html += "<button onclick='showMarkedQuestions()'>⚑ Retravailler " + marked.length + " question" + (marked.length > 1 ? "s" : "") + "</button>";
   html += "</div></section>";
   html += "<section class='panel'><h2>Examen blanc</h2><p class='muted'>75 questions · 120 min · correction après soumission." + (best !== null ? " Meilleur score : " + best.toFixed(1).replace(".", ",") + " %." : "") + "</p><div class='actions'><button class='primary' onclick='showExamIntro()'>Préparer l'examen</button><button onclick='showHistory()'>Historique</button></div></section>";
   html += "</div>";
-  if (examHistory.length) {
-    var recent = examHistory.slice(-8);
+  if (hist.length) {
+    var recent = hist.slice(-8);
     html += "<section class='panel'><h2>Derniers examens</h2><div class='spark' role='img' aria-label='Scores des derniers examens'>";
     recent.forEach(function(v, i) {
-      html += "<div class='sparkcol'><b>" + Math.round(v) + "</b><i class='" + (v >= 85 ? "ok" : "ko") + "' style='height:" + Math.max(4, v) + "%'></i><small>" + (examHistory.length - recent.length + i + 1) + "</small></div>";
+      html += "<div class='sparkcol'><b>" + Math.round(v) + "</b><i class='" + (v >= 85 ? "ok" : "ko") + "' style='height:" + Math.max(4, v) + "%'></i><small>" + (hist.length - recent.length + i + 1) + "</small></div>";
     });
     html += "</div><p class='muted'>Ligne pointillée : objectif de 85 %.</p></section>";
   }
