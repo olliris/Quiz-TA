@@ -6,6 +6,7 @@ fetch("questions.json")
   .then(data => {
     quiz = data;
     if (!document.getElementById("exerciseRangePage").classList.contains("hidden")) chooseExerciseRange();
+    renderHome();
   })
   .catch(error => {
     console.error("Error loading quiz questions:", error);
@@ -29,6 +30,13 @@ function chooseExamRange() {
   document.getElementById("examRangePage").classList.remove("hidden");
 }
 
+function showExamIntro() {
+  window.scrollTo(0,0);
+  hideAll();
+  setNav("exam");
+  document.getElementById("examIntroPage").classList.remove("hidden");
+}
+
 function startExam() {
   window.scrollTo(0,0);
   mode = 'exam';
@@ -48,6 +56,7 @@ function startExam() {
   currentQuestion = 0;
   score = 0;
   showQuestions();
+  setSession(true);
   startTimer();
 }
 
@@ -106,6 +115,7 @@ function progressTA(questions, label, previous) {
 function chooseExerciseRange() {
   window.scrollTo(0,0);
   hideAll();
+  setNav("exercise");
   document.getElementById("exerciseRangePage").classList.remove("hidden");
 
   var markedRow = document.getElementById("exerciseMarkedRow");
@@ -165,6 +175,7 @@ function startExerciseRange(start, end) {
   document.getElementById("timer").classList.add("hidden");
   document.getElementById("score").classList.add("hidden");
   document.getElementById("feedback").classList.add("hidden");
+  setSession(true);
   showQuestion();
 }
 
@@ -175,6 +186,7 @@ function showMarkedQuestions() {
   numQuestions = markedQuestions.length;
   hideAll();
   document.getElementById("game").classList.remove("hidden");
+  setSession(true);
   showQuestion();
 }
 
@@ -225,6 +237,7 @@ function showQuestions() {
       const answerButton = document.createElement("button");
       answerButton.textContent = ans;
       answerButton.classList.add("answer-button");
+      answerButton.setAttribute("aria-pressed", "false");
       answerButton.onclick = () => selectAnswer(index, ansIndex, answerButton);
       answersDiv.appendChild(answerButton);
     });
@@ -289,17 +302,24 @@ function showQuestion() {
     const answerButton = document.createElement("button");
     answerButton.textContent = ans;
     answerButton.classList.add("answer-button");
+    answerButton.setAttribute("aria-pressed", "false");
     answerButton.onclick = () => selectAnswer(currentQuestion, ansIndex, answerButton);
     answersDiv.appendChild(answerButton);
   });
   questionDiv.appendChild(answersDiv);
 
   if (mode === 'exercise' || mode === 'flagged') {
+    const counter = document.createElement("p");
+    counter.className = "q-counter";
+    counter.textContent = "Question " + (currentQuestion + 1) + " / " + numQuestions + (q.correct.length > 1 ? " · plusieurs réponses possibles" : "");
+    questionDiv.prepend(counter);
     const submitButton = document.createElement("button");
     submitButton.textContent = "Soumettre";
+    submitButton.className = "primary";
 
     const nextButton = document.createElement("button");
     nextButton.textContent = "Suivant";
+    nextButton.className = "primary";
     nextButton.style.display = "none";
     nextButton.onclick = nextQuestion;
 
@@ -331,6 +351,7 @@ function showQuestion() {
 function selectAnswer(questionIndex, answerIndex, button) {
   const q = shuffledQuiz[questionIndex];
   button.classList.toggle("selected");
+  button.setAttribute("aria-pressed", button.classList.contains("selected") ? "true" : "false");
 }
 
 function nextQuestion() {
@@ -454,6 +475,8 @@ function endExam() {
   examHistory.push(percentage);
   localStorage.setItem('examHistory', JSON.stringify(examHistory));
   displayHistory();
+  setSession(false);
+  document.getElementById("feedback").scrollIntoView({block: "center"});
   document.getElementById("endButton").classList.add("hidden");
   if (!document.getElementById("game").querySelector("button#backButton")) {
     const backButton = document.createElement("button");
@@ -484,6 +507,9 @@ function resetQuiz() {
   numQuestions = 50;
   shuffledQuiz = [];
   currentRangeKey = '';
+  setSession(false);
+  setNav("home");
+  renderHome();
   document.getElementById("game").classList.add("hidden");
   document.querySelector(".quiz-container").classList.remove("hidden");
   document.getElementById("footer").style.display = "block";
@@ -499,6 +525,7 @@ function resetQuiz() {
 function showHistory() {
   window.scrollTo(0,0);
   hideAll();
+  setNav("history");
   document.getElementById("historyPage").classList.remove("hidden");
   displayHistory();
 }
@@ -511,30 +538,42 @@ function displayHistory() {
     return;
   }
   const historyList = document.createElement("ul");
+  historyList.className = "history-list";
   examHistory.forEach((score, index) => {
     const listItem = document.createElement("li");
     listItem.textContent = `Examen ${index + 1}: ${score.toFixed(2)}%`;
+    listItem.className = score >= 85 ? "ok" : "ko";
     historyList.appendChild(listItem);
   });
   historyContent.appendChild(historyList);
 }
 
 function goBackToHome() {
+  if (mode === 'exam' && !document.getElementById("game").classList.contains("hidden") && !document.getElementById("endButton").classList.contains("hidden")) {
+    if (!confirm("Un examen est en cours. Le quitter sans le soumettre ?")) return;
+    clearInterval(timerInterval);
+    mode = '';
+  }
   window.scrollTo(0,0);
-  var ids = ["game","exerciseRangePage","historyPage","flashcardsPage","flashcardDeckPage","schemasPage","schemasCategoryPage","schemaDetailPage"];
+  setSession(false);
+  setNav("home");
+  renderHome();
+  var ids = ["game","examIntroPage","exerciseRangePage","historyPage","flashcardsPage","flashcardDeckPage","schemasPage","schemasCategoryPage","schemaDetailPage"];
   ids.forEach(function(id) { document.getElementById(id).classList.add("hidden"); });
   document.querySelector(".quiz-container").classList.remove("hidden");
   document.getElementById("footer").style.display = "block";
 }
 
 function hideAll() {
-  var ids = ["game","exerciseRangePage","historyPage","flashcardsPage","flashcardDeckPage","schemasPage","schemasCategoryPage","schemaDetailPage"];
+  var ids = ["game","examIntroPage","exerciseRangePage","historyPage","flashcardsPage","flashcardDeckPage","schemasPage","schemasCategoryPage","schemaDetailPage"];
   ids.forEach(function(id) { document.getElementById(id).classList.add("hidden"); });
   document.querySelector(".quiz-container").classList.add("hidden");
   document.getElementById("footer").style.display = "none";
 }
 
 function startTimer() {
+  document.getElementById("timer").textContent = `Temps restant : ${Math.floor(timeLeft / 60)}:${String(timeLeft % 60).padStart(2, '0')}`;
+  document.getElementById("timer").setAttribute("data-progress", "0 / " + numQuestions + " répondues");
   timerInterval = setInterval(function() {
     if (timeLeft <= 0) {
       clearInterval(timerInterval);
@@ -545,6 +584,8 @@ function startTimer() {
     const minutes = Math.floor(timeLeft / 60);
     const seconds = timeLeft % 60;
     document.getElementById("timer").textContent = `Temps restant : ${minutes}:${seconds < 10 ? '0' : ''}${seconds}`;
+    const answered = [...document.querySelectorAll("#questions .question")].filter(d => d.querySelector(".answers .selected")).length;
+    document.getElementById("timer").setAttribute("data-progress", answered + " / " + numQuestions + " répondues");
   }, 1000);
 }
 
@@ -592,6 +633,7 @@ function toggleSchemaMarked(name) {
 function showSchemas() {
   window.scrollTo(0,0);
   hideAll();
+  setNav("schemas");
   document.getElementById("schemasPage").classList.remove("hidden");
   if (!schemasLoaded) {
     fetch("schemas.json")
@@ -649,6 +691,8 @@ function renderSchemasGrid() {
     img.src = schema.image;
     img.alt = schema.name;
     img.className = "schema-thumb";
+    img.loading = "lazy";
+    img.decoding = "async";
     var labelRow = document.createElement("div");
     labelRow.className = "schema-label-row";
     var cardFlag = document.createElement("button");
@@ -767,6 +811,7 @@ var flashcardDecks = [
 function showFlashcards() {
   window.scrollTo(0,0);
   hideAll();
+  setNav("flashcards");
   document.getElementById("flashcardsPage").classList.remove("hidden");
   if (flashcardsData === null) {
     fetch("flashcards.json")
@@ -989,3 +1034,62 @@ function flipCard() {
     front.classList.remove("hidden");
   }
 }
+
+
+// --- INTERFACE (Study Lab) ---
+
+function setNav(name) {
+  document.querySelectorAll("[data-nav]").forEach(function(b) {
+    var on = b.getAttribute("data-nav") === name;
+    b.classList.toggle("active", on);
+    if (on) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
+  });
+}
+
+function setSession(on) {
+  document.body.classList.toggle("in-session", !!on);
+}
+
+function toggleTheme() {
+  var r = document.documentElement;
+  var cur = r.getAttribute("data-theme") || (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+  var next = cur === "dark" ? "light" : "dark";
+  r.setAttribute("data-theme", next);
+  try { localStorage.setItem("study-lab-theme", next); } catch (e) {}
+}
+
+function renderHome() {
+  var el = document.getElementById("homeDash");
+  if (!el) return;
+  var answered = quiz.filter(function(q) { return typeof resultsTA[q.question] === "boolean"; });
+  var correct = answered.filter(function(q) { return resultsTA[q.question]; }).length;
+  var pct = function(n, d) { return d ? Math.round(100 * n / d) : 0; };
+  var last = examHistory.length ? examHistory[examHistory.length - 1] : null;
+  var best = examHistory.length ? Math.max.apply(null, examHistory) : null;
+  var html = "";
+  html += "<div class='kpis'>";
+  html += "<div class='kpi'><span>Questions répondues</span><strong>" + answered.length + " <em>/ " + (quiz.length || "…") + "</em></strong><div class='bar'><span style='width:" + pct(answered.length, quiz.length) + "%'></span></div></div>";
+  html += "<div class='kpi'><span>Réussite en exercice</span><strong>" + (answered.length ? pct(correct, answered.length) + " %" : "—") + "</strong><small>" + correct + " justes sur " + answered.length + "</small></div>";
+  html += "<div class='kpi'><span>Dernier examen</span><strong class='" + (last === null ? "" : last >= 85 ? "text-good" : "text-bad") + "'>" + (last === null ? "—" : last.toFixed(1).replace(".", ",") + " %") + "</strong><small>" + examHistory.length + " examen" + (examHistory.length > 1 ? "s" : "") + " · objectif 85 %</small></div>";
+  html += "<div class='kpi'><span>Questions marquées</span><strong>" + markedQuestions.length + "</strong><small>à retravailler</small></div>";
+  html += "</div>";
+  html += "<div class='cols'>";
+  html += "<section class='panel'><h2>Continuer</h2><p class='muted'>Choisis une série de 30 questions ou retravaille tes questions marquées.</p><div class='actions'>";
+  html += "<button class='primary' onclick='chooseExerciseRange()'>Mode exercice</button>";
+  if (markedQuestions.length) html += "<button onclick='showMarkedQuestions()'>⚑ Retravailler " + markedQuestions.length + " question" + (markedQuestions.length > 1 ? "s" : "") + "</button>";
+  html += "</div></section>";
+  html += "<section class='panel'><h2>Examen blanc</h2><p class='muted'>75 questions · 120 min · correction après soumission." + (best !== null ? " Meilleur score : " + best.toFixed(1).replace(".", ",") + " %." : "") + "</p><div class='actions'><button class='primary' onclick='showExamIntro()'>Préparer l'examen</button><button onclick='showHistory()'>Historique</button></div></section>";
+  html += "</div>";
+  if (examHistory.length) {
+    var recent = examHistory.slice(-8);
+    html += "<section class='panel'><h2>Derniers examens</h2><div class='spark' role='img' aria-label='Scores des derniers examens'>";
+    recent.forEach(function(v, i) {
+      html += "<div class='sparkcol'><b>" + Math.round(v) + "</b><i class='" + (v >= 85 ? "ok" : "ko") + "' style='height:" + Math.max(4, v) + "%'></i><small>" + (examHistory.length - recent.length + i + 1) + "</small></div>";
+    });
+    html += "</div><p class='muted'>Ligne pointillée : objectif de 85 %.</p></section>";
+  }
+  html += "<section class='panel'><h2>Réviser</h2><div class='actions'><button onclick='showFlashcards()'>Flashcards</button><button onclick='showSchemas()'>Schémas à légender</button></div></section>";
+  el.innerHTML = html;
+}
+
+document.addEventListener("DOMContentLoaded", function() { setNav("home"); renderHome(); });

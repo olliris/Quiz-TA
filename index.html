@@ -2,21 +2,52 @@
 <html lang="fr">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <link rel="icon" href="Ambulance.ico" type="image/x-icon">
+  <link rel="apple-touch-icon" href="Ambulance.png">
   <title>Préparation Technicien Ambulancier</title>
-  <link rel="stylesheet" href="style.css?v=ta-progress1">
+  <meta name="theme-color" content="#F5F6F8" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0F161D" media="(prefers-color-scheme: dark)">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <script>try{var t=localStorage.getItem("study-lab-theme");if(t==="dark"||t==="light")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+  <link rel="stylesheet" href="style.css?v=ta-ui1">
 </head>
 <body>
+<a class="skip" href="#main">Aller au contenu</a>
+<div class="shell">
+  <aside class="sidebar" aria-label="Navigation">
+    <a class="brandbar" href="./"><img class="logo-img" src="Ambulance.png" alt=""><span><b>Study Lab</b><small>Technicien ambulancier</small></span></a>
+    <nav aria-label="Navigation principale" class="nav" id="nav">
+      <button data-nav="home" onclick="goBackToHome()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 3l9 8v10h-6v-6H9v6H3z"/></svg><span>Tableau de bord</span></button>
+      <button data-nav="exercise" onclick="chooseExerciseRange()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/></svg><span>Mode exercice</span></button>
+      <button data-nav="exam" onclick="showExamIntro()"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M10 2h4"/></svg><span>Examen 120 min</span></button>
+      <button data-nav="flashcards" onclick="showFlashcards()"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 10h10M7 14h6"/></svg><span>Flashcards</span></button>
+      <button data-nav="schemas" onclick="showSchemas()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-4.4-9-9.3C1.6 8 3.8 4 7.5 4c2 0 3.4 1 4.5 2.6C13.1 5 14.5 4 16.5 4 20.2 4 22.4 8 21 11.7 19 16.6 12 21 12 21z"/></svg><span>Schémas</span></button>
+      <button data-nav="history" onclick="showHistory()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg><span>Historique</span></button>
+    </nav>
+    <div class="sidefoot"><button type="button" class="themebtn" onclick="toggleTheme()">Mode clair / sombre</button></div>
+  </aside>
+  <div class="content">
+    <header class="mtop"><a class="brandbar" href="./"><img class="logo-img" src="Ambulance.png" alt=""><span><b>Study Lab</b><small>Technicien ambulancier</small></span></a><button type="button" class="iconbtn" onclick="showHistory()" aria-label="Historique"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg></button><button type="button" class="iconbtn" onclick="toggleTheme()" aria-label="Basculer mode clair ou sombre"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button></header>
+    <main id="main" tabindex="-1">
   <div class="quiz-container">
-    <img src="Ambulance.png" style="height: 100px">
-    <h1>Préparation Technicien Ambulancier</h1>
-    <p>Choisir un mode de jeu</p>
-    <button onclick="startExam()">Examen 120 min</button>
-    <button onclick="chooseExerciseRange()">Mode Exercice</button>
-    <button onclick="showHistory()">Historique</button>
-    <button onclick="showFlashcards()">Flashcards</button>
-    <button onclick="showSchemas()">Schémas</button>
+    <div class="eyebrow">Préparation à l'examen</div>
+    <h1>Technicien ambulancier</h1>
+    <div id="homeDash"></div>
+  </div>
+
+  <div id="examIntroPage" class="hidden">
+    <div class="eyebrow">Examen blanc</div>
+    <h1>Examen 120 min</h1>
+    <div class="kpis">
+      <div class="kpi"><span>Questions</span><strong>75</strong><small>tirées des questions 1 à 210</small></div>
+      <div class="kpi"><span>Durée</span><strong>120 min</strong><small>soumission automatique</small></div>
+      <div class="kpi"><span>Objectif</span><strong>85 %</strong><small>score visé</small></div>
+    </div>
+    <section class="panel">
+      <p>Toutes les questions s'affichent sur une page. Une question peut avoir plusieurs bonnes réponses. La correction apparaît seulement après la soumission. Les questions ratées sont ajoutées à tes questions marquées.</p>
+      <div class="actions"><button class="primary" onclick="startExam()">Commencer l'examen</button><button onclick="goBackToHome()">Retour</button></div>
+    </section>
   </div>
 
   <div id="game" class="hidden">
@@ -24,10 +55,11 @@
     <div id="questions"></div>
     <p id="feedback" class="feedback-text hidden"></p>
     <p id="score" class="hidden"></p>
-    <button id="endButton" class="hidden" onclick="endExam()">Soumettre</button>
+    <button id="endButton" class="hidden primary" onclick="endExam()">Soumettre</button>
   </div>
 
   <div id="exerciseRangePage" class="hidden">
+    <div class="eyebrow">Entraînement</div>
     <h2>Mode Exercice</h2>
     <div id="exerciseMarkedRow"></div>
     <div id="exerciseRangeOptions"></div>
@@ -35,13 +67,15 @@
   </div>
 
   <div id="historyPage" class="hidden">
+    <div class="eyebrow">Progression</div>
     <h2>Historique des examens</h2>
     <div id="historyContent"></div>
-    <button id="resetCacheButton" onclick="resetCache()">Réinitialiser le cache</button>
-    <button onclick="goBackToHome()">Retour</button>
+    <div class="actions"><button id="resetCacheButton" onclick="resetCache()">Réinitialiser le cache</button>
+    <button onclick="goBackToHome()">Retour</button></div>
   </div>
 
   <div id="flashcardsPage" class="hidden">
+    <div class="eyebrow">Mémorisation</div>
     <h2>Flashcards</h2>
     <div id="flashcardsFolders"></div>
     <button onclick="goBackToHome()">Retour</button>
@@ -53,6 +87,7 @@
   </div>
 
   <div id="schemasPage" class="hidden">
+    <div class="eyebrow">Anatomie</div>
     <h2>Schémas</h2>
     <div id="schemasFolders"></div>
     <button onclick="goBackToHome()">Retour</button>
@@ -68,12 +103,20 @@
     <div id="schemaDetailContent"></div>
     <button onclick="backToSchemasGrid()">Retour</button>
   </div>
-
+    </main>
   <footer id="footer">
     Créé par Olivier Van Isacker<br>
     erreurs: quiz-ta@cern.ch
   </footer>
-
-  <script src="script.js?v=ta-progress1"></script>
+  </div>
+</div>
+<nav class="tabbar" aria-label="Navigation mobile"><div id="tabbar">
+  <button data-nav="home" onclick="goBackToHome()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 3l9 8v10h-6v-6H9v6H3z"/></svg><span>Accueil</span></button>
+  <button data-nav="exercise" onclick="chooseExerciseRange()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/></svg><span>Exercices</span></button>
+  <button data-nav="exam" onclick="showExamIntro()"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M10 2h4"/></svg><span>Examen</span></button>
+  <button data-nav="flashcards" onclick="showFlashcards()"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 10h10M7 14h6"/></svg><span>Fiches</span></button>
+  <button data-nav="schemas" onclick="showSchemas()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-4.4-9-9.3C1.6 8 3.8 4 7.5 4c2 0 3.4 1 4.5 2.6C13.1 5 14.5 4 16.5 4 20.2 4 22.4 8 21 11.7 19 16.6 12 21 12 21z"/></svg><span>Schémas</span></button>
+</div></nav>
+  <script src="script.js?v=ta-ui1"></script>
 </body>
 </html>
